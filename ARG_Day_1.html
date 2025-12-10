@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Family Archive Protocol: DAY 1</title>
+    <style>
+        /* --- CSS STYLES --- */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            color: #0f0;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #matrix-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+
+        #terminal-container {
+            background-color: rgba(0, 20, 0, 0.85);
+            border: 2px solid #a10000; /* Dark red border */
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5), inset 0 0 20px rgba(0, 255, 0, 0.2);
+            padding: 30px;
+            width: 80%;
+            max-width: 700px;
+            text-align: left;
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 {
+            text-align: center;
+            color: #d4af37; /* Gold */
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 0;
+            text-shadow: 0 0 5px #d4af37;
+        }
+
+        .status-blink {
+            animation: blinker 1.5s linear infinite;
+            color: #ff0000;
+            font-weight: bold;
+        }
+
+        @keyframes blinker {
+            50% { opacity: 0; }
+        }
+
+        #output-area {
+            min-height: 150px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            white-space: pre-wrap;
+            line-height: 1.4;
+            scrollbar-width: thin;
+            scrollbar-color: #0f0 #000;
+        }
+
+        /* Custom Scrollbar for Webkit */
+        #output-area::-webkit-scrollbar {
+            width: 8px;
+        }
+        #output-area::-webkit-scrollbar-track {
+            background: #001100;
+        }
+        #output-area::-webkit-scrollbar-thumb {
+            background-color: #0f0;
+            border-radius: 4px;
+        }
+
+        .riddle-text {
+            color: #ffffff;
+            font-size: 1.1em;
+        }
+
+        .system-msg {
+            color: #0f0;
+        }
+
+        .error-msg {
+            color: #ff0000;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex-grow: 1;
+            background-color: #001100;
+            border: 1px solid #0f0;
+            color: #0f0;
+            padding: 10px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 16px;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            box-shadow: 0 0 5px #0f0;
+        }
+
+        button {
+            background-color: #a10000;
+            color: #fff;
+            border: 1px solid #ff0000;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #d4af37;
+            color: #000;
+            box-shadow: 0 0 10px #d4af37;
+        }
+
+        /* REWARD SCREEN STYLES */
+        #reward-container {
+            display: none; /* Hidden by default */
+            text-align: center;
+            background-color: rgba(0, 10, 20, 0.9);
+            border: 2px solid #d4af37;
+            padding: 30px;
+            width: 80%;
+            max-width: 700px;
+            z-index: 20;
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.6);
+            overflow-y: auto;
+            max-height: 90vh;
+        }
+
+        .dog-frame {
+            width: 100%;
+            max-width: 400px;
+            height: auto;
+            border: 3px solid #0f0;
+            /* CSS glitch effect on image - Adjusted to be clearer */
+            filter: grayscale(80%) contrast(110%) brightness(90%) hue-rotate(10deg);
+            box-shadow: 5px 5px 0px rgba(255,0,0,0.5), -5px -5px 0px rgba(0,255,0,0.5);
+            margin-bottom: 15px;
+        }
+
+        .transmission-text {
+            color: #d4af37;
+            font-size: 1.2em;
+            margin-top: 20px;
+            border-top: 1px solid #0f0;
+            padding-top: 20px;
+        }
+
+        /* --- CAT AGENT STYLES --- */
+        #agent-container {
+            display: none;
+            text-align: center;
+            background-color: rgba(0, 20, 30, 0.95);
+            border: 2px solid #00ffff; /* Cyan border for Cats */
+            padding: 30px;
+            width: 80%;
+            max-width: 700px;
+            z-index: 30;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.4);
+            overflow-y: auto;
+            max-height: 90vh;
+        }
+
+        .cat-btn {
+            margin-top: 30px;
+            background: transparent;
+            border: 1px dashed #555;
+            color: #555;
+            font-size: 0.8em;
+            padding: 5px;
+            cursor: pointer;
+            opacity: 0.7;
+        }
+        .cat-btn:hover {
+            color: #00ffff;
+            border-color: #00ffff;
+            text-shadow: 0 0 5px #00ffff;
+        }
+
+        .cat-frame {
+            width: 100%;
+            max-width: 400px;
+            height: auto;
+            border: 3px solid #00ffff;
+            /* Adjusted filter: Less sepia so we can see the cats' coats, but high contrast for drama */
+            filter: contrast(1.2) brightness(1.1) drop-shadow(0 0 5px #00ffff);
+            box-shadow: 0 0 15px #00ffff;
+            margin-bottom: 15px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- The falling Christmas Matrix Code Canvas -->
+    <canvas id="matrix-canvas"></canvas>
+
+    <!-- The Main Game Terminal -->
+    <div id="terminal-container">
+        <h1>> Archive Protocol v.12.25</h1>
+        <p>STATUS: <span class="status-blink">INTRUSION DETECTED. MEMORY CORE LOCKED.</span></p>
+        <hr style="border-color: #0f0;">
+        
+        <div id="output-area">
+            <span class="system-msg">INITIALIZING SECURITY PROTOCOL...<br>IDENTITY VERIFICATION REQUIRED.<br><br></span>
+        </div>
+
+        <div class="input-group" id="input-section">
+            <input type="text" id="user-input" placeholder="Enter password data..." autocomplete="off">
+            <button onclick="handleInput()">SUBMIT</button>
+        </div>
+    </div>
+
+    <!-- The Reward Container (Hidden initially) -->
+    <div id="reward-container">
+        <h1 style="color: #0f0;">> SYSTEM EVALUATION INITIATED <</h1>
+        
+        <!-- REPLACE THE SRC BELOW WITH A PHOTO OF LA NEGRITA (It will be silhouetted) -->
+        <img src="https://i.ibb.co/Y4cSvPKP/La-Negrita-Hooded.jpg" alt="Glitchy Figure Transmission" class="dog-frame">
+        
+        <div class="transmission-text">
+            <p>> SOURCE ID: ...#UNKNOWN_ENTITY#...</p>
+            <p>> MESSAGE DECODED:</p>
+            <p>"Se detectó un acceso. La base de datos de recuerdos no se corrompió; está *bloqueada*. </p>
+            <p>Solo una familia con verdadero espíritu navideño se merece recuperar lo que hay dentro. Los estoy observando. Los estoy poniendo a prueba.</p>
+            <p>Ya superaron la primera barrera. ¿Tendrán la perseverancia para terminar? Reúnan los fragmentos para formar la llave maestra.</p>
+            <p>Fragmento 1/5:</p>
+            <p style="color: #fff; font-weight: bold; font-size: 1.8em; text-shadow: 0 0 10px #fff;">"BUSQUEN"</p>
+            <p>La próxima evaluación comienza el día 13. Fin de la transmisión."</p>
+            
+            <!-- SECRET CAT BUTTON -->
+            <button class="cat-btn" onclick="triggerCatHack()">>_ UPLINK_DETECTED_ [CLICK_HERE]</button>
+        </div>
+    </div>
+
+    <!-- THE SECRET CAT AGENT CONTAINER -->
+    <div id="agent-container">
+        <h1 style="color: #00ffff;">> SECURE CHANNEL ESTABLISHED <</h1>
+        
+        <!-- PASTE THE LINK TO THE GENERATED CAT IMAGE BELOW -->
+        <img src="https://i.ibb.co/jv6Q1fSQ/Cat-images.jpg" alt="The Resistance: Four Secret Agent Cats" class="cat-frame">
+        
+        <div class="transmission-text" style="color: #00ffff; border-color: #00ffff;">
+            <p>> AGENT ID: THE RESISTANCE (Feline Unit)</p>
+            <p>> MESSAGE:</p>
+            <p>"Rrrrr. Humanos. Escuchen rápido.</p>
+            <p>¿Quién mierda es este 'hacker misterioso'? Qué hincha pelotas. Dice que los quiere poner a prueba... Tranka, nosotros los ayudamos. Esta vez llegamos un poco tarde, pero sabemos que esto cansa.</p>
+            <p>Hackeamos el sistema para darles un respiro. Además, dejamos un 'regalo de recuperación' escondido.</p>
+            <p>Vayan a la cocina. Busquen adentro del <strong>HORNO</strong>.</p>
+            <p>Coman, descansen y prepárense. Nosotros montamos guardia. Meow."</p>
+        </div>
+    </div>
+
+
+    <script>
+        /* --- JAVASCRIPT LOGIC --- */
+
+        // --- 1. The Christmas Matrix Rain ---
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Set canvas size initially
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const christmasColors = ['#ff0000', '#00ff00', '#d4af37']; // Red, Green, Gold
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$¢€¥£❄︎☃︎⛄︎';
+        const fontSize = 16;
+        let columns = Math.floor(canvas.width / fontSize);
+        let drops = [];
+
+        // Initialize drops
+        function initDrops() {
+            columns = Math.floor(canvas.width / fontSize);
+            drops = [];
+            for (let i = 0; i < columns; i++) {
+                drops[i] = Math.random() * -100; // Start at random heights above screen
+            }
+        }
+        initDrops();
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)'; // Fade effect
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = letters.charAt(Math.floor(Math.random() * letters.length));
+                // Random Christmas color
+                ctx.fillStyle = christmasColors[Math.floor(Math.random() * christmasColors.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        
+        // Start animation
+        let animationId = setInterval(drawMatrix, 50);
+
+        // Resize canvas on window resize and reset drops
+        window.addEventListener('resize', () => {
+             canvas.width = window.innerWidth;
+             canvas.height = window.innerHeight;
+             initDrops();
+        });
+
+
+        // --- 2. Game Logic ---
+        let currentStage = 0;
+        const outputArea = document.getElementById('output-area');
+        const userInput = document.getElementById('user-input');
+        const inputSection = document.getElementById('input-section');
+        const terminalContainer = document.getElementById('terminal-container');
+        const rewardContainer = document.getElementById('reward-container');
+
+        // The Riddles Configuration
+        const riddles = [
+            {
+                question: "SECURITY QUESTION 1/3:\n\nI drop from the sky more beautifully than rain, and no two pieces of me are the same. What am I?",
+                answers: ["snowflake", "snow flakes", "snow"]
+            },
+            {
+                question: "SECURITY QUESTION 2/3:\n\nI am played with by Bauti but I'm not a toy. I have numbers on me, but only two. What am I?",
+                answers: ["jersey", "basketball jersey", "shirt", "camiseta"]
+            },
+            {
+                question: "SECURITY QUESTION 3/3:\n\nIanina usually uses me. Facundo could not use me even if he wanted to. I change colors but not mine. What am I?",
+                answers: ["hair dye", "dye", "tinte", "tintura"]
+            }
+        ];
+
+        // Initialize first riddle
+        function displayCurrentRiddle() {
+            outputArea.innerHTML += `<span class="riddle-text">${riddles[currentStage].question}</span><br><br>`;
+            // Auto-scroll to bottom
+            outputArea.scrollTop = outputArea.scrollHeight;
+        }
+
+        setTimeout(displayCurrentRiddle, 1500); // Small delay for effect
+
+        // Handle user submission
+        function handleInput() {
+            const userGuess = userInput.value.toLowerCase().trim();
+            if (!userGuess) return;
+            
+            userInput.value = ''; // Clear input field
+
+            // Display what user typed
+            outputArea.innerHTML += `> USER INPUT: ${userGuess}<br>`;
+
+            // Check answer against acceptable answers array
+            const acceptableAnswers = riddles[currentStage].answers;
+            
+            if (acceptableAnswers.includes(userGuess)) {
+                // Correct Answer
+                outputArea.innerHTML += `<span class="system-msg">>> ACCESS GRANTED. LOADING NEXT TIER...</span><br><br>`;
+                currentStage++;
+
+                if (currentStage < riddles.length) {
+                    // Move to next riddle
+                    setTimeout(displayCurrentRiddle, 1000);
+                } else {
+                    // All riddles solved!
+                    setTimeout(triggerFinale, 1000);
+                }
+
+            } else {
+                // Incorrect Answer
+                outputArea.innerHTML += `<span class="error-msg">>> ERROR. INCORRECT DATA. ACCESS DENIED.</span><br><br>`;
+            }
+             // Auto-scroll to bottom
+             outputArea.scrollTop = outputArea.scrollHeight;
+        }
+
+        // Allow pressing "Enter" to submit
+        userInput.addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                handleInput();
+            }
+        });
+
+        // Show the reward screen
+        function triggerFinale() {
+            inputSection.style.display = 'none';
+            outputArea.innerHTML += `<span class="system-msg" style="color: gold;">>>> ESTABLISHING CONNECTION TO ARCHIVE CORE... SUCCESS.</span>`;
+            
+            // Scroll to see the success message
+            outputArea.scrollTop = outputArea.scrollHeight;
+
+            setTimeout(() => {
+                terminalContainer.style.display = 'none';
+                rewardContainer.style.display = 'block';
+            }, 3000);
+        }
+
+        // Trigger the Cat Hack Layer
+        function triggerCatHack() {
+            // Hide the main reward container
+            rewardContainer.style.display = 'none';
+            // Show the agent container
+            const agentContainer = document.getElementById('agent-container');
+            agentContainer.style.display = 'block';
+            
+            // Optional: Change matrix rain color to Cyan to match cats
+            // This is a fun visual detail
+            christmasColors[0] = '#00ffff'; 
+            christmasColors[1] = '#0088ff';
+            christmasColors[2] = '#ffffff';
+        }
+
+    </script>
+</body>
+</html>
